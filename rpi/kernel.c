@@ -151,10 +151,12 @@ static void draw_text(int x,int y,const char* s,uint32_t fg,int scale){ while(*s
 static int cursor_x=400, cursor_y=240;
 static int cur_app=0; /* 0 desktop */
 static uint32_t ticks=0;
-static int setup_stage=0; /* 0 welcome,1 user,2 installing,3 done */
+static int setup_stage=0; /* 0 welcome,1 language,2 user,3 installing,4 done */
 static char setup_user[24]="user";
 static int setup_len=4;
 static int setup_progress=0;
+static int lang=0; /* 0=en,1=ru,2=tt,3=ba */
+static const char* lang_name(void){ if(lang==1) return "Russian"; if(lang==2) return "Tatar"; if(lang==3) return "Bashkir"; return "English"; }
 
 static void draw_window(int x,int y,int w,int h,const char* title){
     fillrect(x+6,y+6,w,h,0x1a1a1a);
@@ -180,7 +182,7 @@ static void draw_setup(void){
     if(!fb_ready) return;
     draw_wallpaper();
     /* center card */
-    int cw=520, ch=300, cx=(int)fb_w/2-cw/2, cy=(int)fb_h/2-ch/2;
+    int cw=560, ch=330, cx=(int)fb_w/2-cw/2, cy=(int)fb_h/2-ch/2;
     fillrect(cx+6,cy+6,cw,ch,0x202020);
     fillrect(cx,cy,cw,ch,0xF5F1FA);
     rect(cx,cy,cw,ch,0x404040);
@@ -194,13 +196,28 @@ static void draw_setup(void){
         fillrect(cx+cw-180,cy+ch-50,150,34,0x6750A4);
         draw_text(cx+cw-150,cy+ch-40,"Enter: next",0xFFFFFF,2);
     } else if(setup_stage==1){
+        draw_text(cx+20,cy+120,"Choose language / Yazyk / Tel / Tel",0x1D1B20,2);
+        const char* opts[4]={"English","Russian","Tatar","Bashkir"};
+        for(int i=0;i<4;i++){
+            uint32_t bg = (i==lang)?0xD0BCFF:0xFFFFFF;
+            fillrect(cx+30,cy+155+i*34,220,28,bg);
+            rect(cx+30,cy+155+i*34,220,28,0x79747E);
+            draw_text(cx+40,cy+162+i*34,opts[i],0x1D1B20,2);
+        }
+        draw_text(cx+280,cy+170,"W/S or Up/Down: select",0x49454F,1);
+        draw_text(cx+280,cy+190,"Enter: confirm",0x49454F,1);
+        draw_text(cx+280,cy+220,"Selected:",0x49454F,1);
+        draw_text(cx+360,cy+220,lang_name(),0x1F5F3A,2);
+    } else if(setup_stage==2){
         draw_text(cx+20,cy+120,"Create user",0x1D1B20,2);
-        draw_text(cx+20,cy+155,"Name (typed on UART keyboard):",0x49454F,1);
+        draw_text(cx+20,cy+155,"Name (UART/keyboard):",0x49454F,1);
         fillrect(cx+20,cy+185,300,34,0xFFFFFF);
         rect(cx+20,cy+185,300,34,0x79747E);
         draw_text(cx+28,cy+194,setup_user,0x1D1B20,2);
         draw_text(cx+20,cy+235,"Enter - continue, Backspace - erase",0x49454F,1);
-    } else if(setup_stage==2){
+        draw_text(cx+20,cy+265,"Language:",0x49454F,1);
+        draw_text(cx+110,cy+265,lang_name(),0x1F5F3A,1);
+    } else if(setup_stage==3){
         draw_text(cx+20,cy+130,"Installing system...",0x1D1B20,2);
         fillrect(cx+20,cy+170,cw-40,24,0xE7E0EC);
         rect(cx+20,cy+170,cw-40,24,0x79747E);
@@ -213,6 +230,8 @@ static void draw_setup(void){
     } else {
         draw_text(cx+20,cy+130,"Done!",0x1D1B20,2);
         draw_text(cx+20,cy+170,"System installed. Press Enter.",0x49454F,1);
+        draw_text(cx+20,cy+210,"Language:",0x49454F,1);
+        draw_text(cx+110,cy+210,lang_name(),0x1F5F3A,1);
     }
 }
 
@@ -360,26 +379,30 @@ void kernel_main(void){
 
     for(;;){
         ticks++;
-        if(setup_stage==2){
+        if(setup_stage==3){
             setup_progress += 2;
-            if(setup_progress >= 100){ setup_progress=100; setup_stage=3; }
+            if(setup_progress >= 100){ setup_progress=100; setup_stage=4; }
             if(fb_ready) draw_setup();
             delay(80000);
             continue;
         }
         if(uart_can_get()){
             char c = uart_getc();
-            if(setup_stage < 4){
+            if(setup_stage < 5){
                 if(setup_stage==0){
                     if(c=='\n' || c=='\r' || c==' ') { setup_stage=1; }
                 } else if(setup_stage==1){
-                    if(c=='\n' || c=='\r'){ setup_stage=2; setup_progress=0; }
+                    if(c=='w' || c=='W') { if(lang>0) lang--; }
+                    else if(c=='s' || c=='S') { if(lang<3) lang++; }
+                    else if(c=='\n' || c=='\r' || c==' '){ setup_stage=2; }
+                } else if(setup_stage==2){
+                    if(c=='\n' || c=='\r'){ setup_stage=3; setup_progress=0; }
                     else if((c==127||c==8) && setup_len>0){ setup_len--; setup_user[setup_len]=0; }
                     else if((unsigned char)c>=32 && c!=' ' && setup_len < 20){ setup_user[setup_len++]=c; setup_user[setup_len]=0; }
-                } else if(setup_stage==3){
-                    if(c=='\n' || c=='\r' || c==' '){ setup_stage=4; if(fb_ready) draw_ui(); continue; }
+                } else if(setup_stage==4){
+                    if(c=='\n' || c=='\r' || c==' '){ setup_stage=5; if(fb_ready) draw_ui(); continue; }
                 }
-                if(fb_ready) { if(setup_stage<4) draw_setup(); else draw_ui(); }
+                if(fb_ready) { if(setup_stage<5) draw_setup(); else draw_ui(); }
                 continue;
             }
             if(c=='w' || c=='W' || c=='i' || c=='I') { cursor_y -= 12; if(cursor_y<0) cursor_y=0; }
@@ -402,6 +425,6 @@ void kernel_main(void){
         /* small delay to avoid burning CPU */
         delay(20000);
         /* periodic redraw for clock */
-        if(fb_ready && (ticks % 2000 == 0)) { if(setup_stage>=4) draw_ui(); else draw_setup(); }
+        if(fb_ready && (ticks % 2000 == 0)) { if(setup_stage>=5) draw_ui(); else draw_setup(); }
     }
 }
