@@ -422,10 +422,10 @@ void kernel_main(void){
     for(;;){
         ticks++;
         if(setup_stage==3){
-            setup_progress += 2;
+            setup_progress += 5;
             if(setup_progress >= 100){ setup_progress=100; setup_stage=4; }
-            if(fb_ready && (setup_progress % 10 == 0 || setup_progress>=100)) draw_setup();
-            delay(60000);
+            if(fb_ready && (setup_progress % 20 == 0 || setup_progress>=100)) draw_setup();
+            delay(30000);
             continue;
         }
         if(uart_can_get()){
