@@ -87,23 +87,37 @@ static inline void px(int x,int y,uint32_t c){ if(fb_ready && x>=0&&y>=0&&(uint3
 /* wallpaper embedded binary (400x240 RGB565) */
 extern unsigned char _binary_wallpaper_rgb565_start[];
 extern unsigned char _binary_wallpaper_rgb565_end[];
+static int wallpaper_mode = 0; /* 0=photo(default),1=blue,2=green,3=dark */
 
 static void draw_wallpaper(void){
     if(!fb_ready) return;
-    const uint16_t* src = (const uint16_t*)_binary_wallpaper_rgb565_start;
-    /* scale 400x240 -> 800x480 (2x) */
-    for(int y=0;y<240;y++){
-        for(int x=0;x<400;x++){
-            uint16_t v = src[y*400 + x];
-            uint32_t r = (uint32_t)(((v >> 11) & 0x1F) << 3);
-            uint32_t gch = (uint32_t)(((v >> 5) & 0x3F) << 2);
-            uint32_t b = (uint32_t)((v & 0x1F) << 3);
-            uint32_t c = (r<<16) | (gch<<8) | b;
-            int dx=x*2, dy=y*2;
-            volatile uint32_t* row0=(volatile uint32_t*)(fb + dy*fb_pitch);
-            volatile uint32_t* row1=(volatile uint32_t*)(fb + (dy+1)*fb_pitch);
-            row0[dx]=c; row0[dx+1]=c;
-            row1[dx]=c; row1[dx+1]=c;
+    if(wallpaper_mode==0){
+        const uint16_t* src = (const uint16_t*)_binary_wallpaper_rgb565_start;
+        /* scale 400x240 -> 800x480 (2x) */
+        for(int y=0;y<240;y++){
+            for(int x=0;x<400;x++){
+                uint16_t v = src[y*400 + x];
+                uint32_t r = (uint32_t)(((v >> 11) & 0x1F) << 3);
+                uint32_t gch = (uint32_t)(((v >> 5) & 0x3F) << 2);
+                uint32_t b = (uint32_t)((v & 0x1F) << 3);
+                uint32_t c = (r<<16) | (gch<<8) | b;
+                int dx=x*2, dy=y*2;
+                volatile uint32_t* row0=(volatile uint32_t*)(fb + dy*fb_pitch);
+                volatile uint32_t* row1=(volatile uint32_t*)(fb + (dy+1)*fb_pitch);
+                row0[dx]=c; row0[dx+1]=c;
+                row1[dx]=c; row1[dx+1]=c;
+            }
+        }
+        return;
+    }
+    for(uint32_t y=0;y<fb_h;y++){
+        volatile uint32_t* row=(volatile uint32_t*)(fb + y*fb_pitch);
+        for(uint32_t x=0;x<fb_w;x++){
+            uint32_t c;
+            if(wallpaper_mode==1){ uint32_t b=60 + (y*120/fb_h); c=(20<<16)|((60+y*40/fb_h)<<8)|b; }
+            else if(wallpaper_mode==2){ uint32_t g=50 + (y*90/fb_h); c=(20<<16)|(g<<8)|50; }
+            else { uint32_t g=25 + (y*35/fb_h); c=(g<<16)|(g<<8)|(g+10); }
+            row[x]=c;
         }
     }
 }
@@ -218,6 +232,7 @@ static void draw_ui(void){
     draw_icon(280,90,0xe0a040,"Notes");
     draw_icon(400,90,0x8a6ad8,"Sys");
     draw_icon(520,90,0xd06060,"Clock");
+    draw_icon(640,90,0x607d8b,"Set");
 
     /* windows */
     if(cur_app==1){
@@ -255,6 +270,15 @@ static void draw_ui(void){
         char b[16]; int i=0; uint32_t v=ticks; if(v==0)b[i++]='0'; else { char t[16]; int j=0; while(v){t[j++]='0'+(v%10); v/=10;} while(j--) b[i++]=t[j]; } b[i]=0;
         draw_text(360,200,b,0x1f5f3a,2);
         draw_text(250,250,"UART-controlled clock",0x555555,2);
+    } else if(cur_app==6){
+        draw_window(180,110,440,250,"Settings");
+        draw_text(210,170,"Wallpaper:",0x202020,2);
+        const char* wn = (wallpaper_mode==0)?"Photo (default)":(wallpaper_mode==1)?"Blue":"Green";
+        if(wallpaper_mode==3) wn="Dark";
+        draw_text(360,170,wn,0x1f5f3a,2);
+        draw_text(210,210,"Press P or click Next to change",0x555555,2);
+        fillrect(210,250,120,34,0x6750A4); draw_text(235,258,"Next",0xFFFFFF,2);
+        draw_text(210,300,"Current default: Photo",0x555555,1);
     }
 
     /* taskbar */
@@ -262,7 +286,7 @@ static void draw_ui(void){
     fillrect(8,fb_h-40,90,32,0x3a8a5a);
     rect(8,fb_h-40,90,32,0x000000);
     draw_text(20,fb_h-32,"RanD",0xffffff,2);
-    draw_text(120,fb_h-30,"[1]About [2]Apps [3]Notes [4]Sys [5]Clock  Q close",0xe0e0e0,1);
+    draw_text(120,fb_h-30,"[1]About [2]Apps [3]Notes [4]Sys [5]Clock [6]Set  P wall  Q close",0xe0e0e0,1);
 
     /* cursor */
     for(int i=0;i<14;i++){ px(cursor_x+i,cursor_y+i,0xffffff); px(cursor_x+1+i,cursor_y+i,0x000000); }
@@ -280,6 +304,8 @@ static void do_click(void){
     if(cur_app==3 && in_close(x,y,140,110,520,260)){ cur_app=0; return; }
     if(cur_app==4 && in_close(x,y,160,120,480,240)){ cur_app=0; return; }
     if(cur_app==5 && in_close(x,y,220,140,360,200)){ cur_app=0; return; }
+    if(cur_app==6 && in_close(x,y,180,110,440,250)){ cur_app=0; return; }
+    if(cur_app==6 && x>=210 && x<=330 && y>=250 && y<=284){ wallpaper_mode=(wallpaper_mode+1)%4; return; }
     /* icons */
     if(y>=90 && y<=140){
         if(x>=40 && x<104) { open_app(1); return; }
@@ -287,6 +313,7 @@ static void do_click(void){
         if(x>=280 && x<344){ open_app(3); return; }
         if(x>=400 && x<464){ open_app(4); return; }
         if(x>=520 && x<584){ open_app(5); return; }
+        if(x>=640 && x<704){ open_app(6); return; }
     }
 }
 
@@ -366,6 +393,8 @@ void kernel_main(void){
             else if(c=='3') cur_app=3;
             else if(c=='4') cur_app=4;
             else if(c=='5') cur_app=5;
+            else if(c=='6') cur_app=6;
+            else if(c=='p' || c=='P') { wallpaper_mode=(wallpaper_mode+1)%4; }
             else if(c=='t' || c=='T') { shell_mode(); }
             else if(c=='h' || c=='H') { uart_puts("WASD/move Enter/click Q close 1-5 apps T shell\n"); }
             if(fb_ready) draw_ui();
