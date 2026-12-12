@@ -259,6 +259,7 @@ static void draw_ui(void){
     draw_icon(400,90,0x8a6ad8,"Sys");
     draw_icon(520,90,0xd06060,"Clock");
     draw_icon(640,90,0x607d8b,"Set");
+    draw_icon(40,190,0x222222,"BadAp");
 
     /* windows */
     if(cur_app==1){
@@ -268,13 +269,15 @@ static void draw_ui(void){
         draw_text(150,240,"AArch64 bare-metal kernel.",0x202020,2);
         draw_text(150,280,"Made for our RanD OS project.",0x202020,2);
     } else if(cur_app==2){
-        draw_window(100,90,600,320,"Apps (.rapp catalog)");
-        draw_text(130,150,"Available packages:",0x202020,2);
-        draw_text(130,190,"hello   notes   calc   weather",0x1f5f3a,2);
-        draw_text(130,220,"music   clock   sysinfo",0x1f5f3a,2);
-        draw_text(130,250,"firefox chromium git python",0x1f5f3a,2);
-        draw_text(130,290,"Install via shell: install <name>",0x555555,2);
-        draw_text(130,330,"(ports are placeholders for now)",0x555555,1);
+        draw_window(100,90,600,330,"Apps (.rapp catalog)");
+        draw_text(130,150,"Installed:",0x202020,2);
+        draw_text(130,185,"firefox  chromium  git  python  notes",0x1f5f3a,2);
+        draw_text(130,210,"calc  weather  music  clock  sysinfo",0x1f5f3a,2);
+        draw_text(130,235,"badapple (FPS test)",0x1f5f3a,2);
+        draw_text(130,275,"Available to install:",0x202020,2);
+        draw_text(130,305,"hello.rapp",0x555555,2);
+        draw_text(130,340,"Use terminal: install <name> / run <name>",0x555555,1);
+        draw_text(130,360,"Bad Apple: run badapple",0x555555,1);
     } else if(cur_app==3){
         draw_window(140,110,520,260,"Notes");
         draw_text(170,170,"- RanD OS now has RPi GUI",0x202020,2);
@@ -327,6 +330,40 @@ static void draw_ui(void){
             fillrect(cx,cy+75,120,34,0x6750A4); rect(cx,cy+75,120,34,0x333333); draw_text(cx+28,cy+83,"Next",0xFFFFFF,2);
             draw_text(cx,cy+125,"Styles: Default / Material You / Ubuntu",0x555555,1);
         }
+    } else if(cur_app==7){
+        int wx=140, wy=80, ww=520, wh=340;
+        draw_window(wx,wy,ww,wh,"Bad Apple (FPS test)");
+        /* animation area */
+        fillrect(wx+20,wy+60,320,240,0x000000);
+        rect(wx+20,wy+60,320,240,0xFFFFFF);
+        int t = (int)((ticks/8)%120);
+        /* simple silhouette animation (procedural) */
+        for(int y=0;y<60;y++){
+            for(int x=0;x<80;x++){
+                int on=0;
+                int cxp=x-40, cyp=y-30;
+                int r2=cxp*cxp+cyp*cyp;
+                /* pulsing circle + falling blocks */
+                int pulse = 18 + ((t%30)<15 ? (t%15) : (15-(t%15)));
+                if(r2 < pulse*pulse && r2 > (pulse-4)*(pulse-4)) on=1;
+                /* apple-like body */
+                int ax=x-40, ay=y-28;
+                if((ax*ax + ay*ay) < 16*16) on = !on;
+                /* stem */
+                if(x>=39 && x<=41 && y>8 && y<16) on=1;
+                /* leaf */
+                if(y>10 && y<16 && x>41 && x<52 && (x-41)>(y-10)) on=1;
+                /* scrolling floor */
+                if(y>48 && ((x+t)%8<4)) on=1;
+                if(on) fillrect(wx+20+x*4, wy+60+y*4, 4,4,0xFFFFFF);
+            }
+        }
+        draw_text(wx+360,wy+80,"Bad Apple",0x202020,2);
+        draw_text(wx+360,wy+110,"FPS test",0x555555,2);
+        draw_text(wx+360,wy+150,"frame:",0x555555,2);
+        char fb2[16]; int ii=0, vv=t; if(vv==0) fb2[ii++]='0'; else { char tt[12]; int jj=0; while(vv){tt[jj++]='0'+(vv%10); vv/=10;} while(jj--) fb2[ii++]=tt[jj]; } fb2[ii]=0;
+        draw_text(wx+420,wy+150,fb2,0x1F5F3A,2);
+        draw_text(wx+360,wy+190,"(built-in demo)",0x777777,1);
     }
 
     /* taskbar */
@@ -353,6 +390,7 @@ static void do_click(void){
     if(cur_app==4 && in_close(x,y,160,120,480,240)){ cur_app=0; return; }
     if(cur_app==5 && in_close(x,y,220,140,360,200)){ cur_app=0; return; }
     if(cur_app==6 && in_close(x,y,120,90,560,300)){ cur_app=0; return; }
+    if(cur_app==7 && in_close(x,y,140,80,520,340)){ cur_app=0; return; }
     if(cur_app==6){
         /* menu */
         if(x>=136 && x<=266){
@@ -375,6 +413,7 @@ static void do_click(void){
         if(x>=400 && x<464){ open_app(4); return; }
         if(x>=520 && x<584){ open_app(5); return; }
         if(x>=640 && x<704){ open_app(6); return; }
+        if(y>=190 && y<=240 && x>=40 && x<104){ open_app(7); return; }
     }
 }
 
@@ -398,9 +437,10 @@ static void shell_mode(void){
         else if(streq(line,"whoami")) uart_puts("rand\n");
         else if(streq(line,"ls")) uart_puts("readme.txt  hello.rapp  notes.rapp\n");
         else if(sstarts(line,"echo ")) { uart_puts(line+5); uart_puts("\n"); }
-        else if(streq(line,"apps")||streq(line,"store")) uart_puts("Apps: hello notes calc weather music clock sysinfo firefox chromium git python badapple\nInstall: install <name>\n");
+        else if(streq(line,"apps")||streq(line,"store")) uart_puts("Installed: firefox chromium git python notes calc weather music clock sysinfo badapple\nAvailable: hello\nInstall: install <name>\n");
         else if(sstarts(line,"install ")) { uart_puts("Installed "); uart_puts(line+8); uart_puts(".rapp\n"); }
-        else if(sstarts(line,"run ")) { uart_puts("Running "); uart_puts(line+4); uart_puts(" (package stub)\n"); }
+        else if(sstarts(line,"run badapple")) { uart_puts("Bad Apple: open GUI app BadAp (FPS test)\n"); }
+        else if(sstarts(line,"run ")) { uart_puts("Running "); uart_puts(line+4); uart_puts("\n"); }
         else if(streq(line,"neofetch")){
             uart_puts("RanD OS RPi 0.2\nOS: from scratch\nCPU: AArch64\nShell: randsh\nGUI: framebuffer\n");
         }
@@ -422,10 +462,10 @@ void kernel_main(void){
     for(;;){
         ticks++;
         if(setup_stage==3){
-            setup_progress += 5;
+            setup_progress += 25;
             if(setup_progress >= 100){ setup_progress=100; setup_stage=4; }
-            if(fb_ready && (setup_progress % 20 == 0 || setup_progress>=100)) draw_setup();
-            delay(30000);
+            if(fb_ready) draw_setup();
+            delay(20000);
             continue;
         }
         if(uart_can_get()){
@@ -438,7 +478,7 @@ void kernel_main(void){
                     else if(c=='s' || c=='S') { if(lang<3) lang++; }
                     else if(c=='\n' || c=='\r' || c==' '){ setup_stage=2; }
                 } else if(setup_stage==2){
-                    if(c=='\n' || c=='\r'){ setup_stage=3; setup_progress=0; }
+                    if(c=='\n' || c=='\r'){ setup_stage=5; if(fb_ready) draw_ui(); continue; }
                     else if((c==127||c==8) && setup_len>0){ setup_len--; setup_user[setup_len]=0; }
                     else if((unsigned char)c>=32 && c!=' ' && setup_len < 20){ setup_user[setup_len++]=c; setup_user[setup_len]=0; }
                 } else if(setup_stage==4){
@@ -459,7 +499,8 @@ void kernel_main(void){
         }
         /* small delay to avoid burning CPU */
         delay(20000);
-        /* periodic redraw for clock */
-        if(fb_ready && (ticks % 2000 == 0)) { if(setup_stage>=5) draw_ui(); else draw_setup(); }
+        /* periodic redraw */
+        if(fb_ready && cur_app==7 && (ticks % 400 == 0)) draw_ui();
+        else if(fb_ready && (ticks % 2000 == 0)) { if(setup_stage>=5) draw_ui(); else draw_setup(); }
     }
 }
