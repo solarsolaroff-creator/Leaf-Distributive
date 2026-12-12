@@ -88,6 +88,8 @@ static inline void px(int x,int y,uint32_t c){ if(fb_ready && x>=0&&y>=0&&(uint3
 extern unsigned char _binary_wallpaper_rgb565_start[];
 extern unsigned char _binary_wallpaper_rgb565_end[];
 static int wallpaper_mode = 0; /* 0=photo(default),1=blue,2=green,3=dark */
+static int ui_style = 0; /* 0=default,1=material you,2=ubuntu */
+static int settings_page = 0; /* 0=profile,1=wallpaper,2=style */
 
 static void draw_wallpaper(void){
     if(!fb_ready) return;
@@ -158,11 +160,16 @@ static int setup_progress=0;
 static int lang=0; /* 0=en,1=ru,2=tt,3=ba */
 static const char* lang_name(void){ if(lang==1) return "Russian"; if(lang==2) return "Tatar"; if(lang==3) return "Bashkir"; return "English"; }
 
+static uint32_t style_title(void){ if(ui_style==1) return 0x6750A4; if(ui_style==2) return 0xE95420; return 0x2f6f55; }
+static uint32_t style_accent(void){ if(ui_style==1) return 0xD0BCFF; if(ui_style==2) return 0x772953; return 0x3a8a5a; }
+static uint32_t style_taskbar(void){ if(ui_style==1) return 0x1D1B20; if(ui_style==2) return 0x2C001E; return 0x1f1f1f; }
+
 static void draw_window(int x,int y,int w,int h,const char* title){
+    uint32_t body = (ui_style==1)?0xFFFBFE:(ui_style==2)?0xF7F7F7:0xf2f2f2;
     fillrect(x+6,y+6,w,h,0x1a1a1a);
-    fillrect(x,y,w,h,0xf2f2f2);
+    fillrect(x,y,w,h,body);
     rect(x,y,w,h,0x202020);
-    fillrect(x+1,y+1,w-2,36,0x2f6f55);
+    fillrect(x+1,y+1,w-2,36,style_title());
     draw_text(x+12,y+10,title,0xffffff,2);
     /* close button */
     fillrect(x+w-44,y+6,32,24,0xcc4444);
@@ -290,22 +297,44 @@ static void draw_ui(void){
         draw_text(360,200,b,0x1f5f3a,2);
         draw_text(250,250,"UART-controlled clock",0x555555,2);
     } else if(cur_app==6){
-        draw_window(180,110,440,250,"Settings");
-        draw_text(210,170,"Wallpaper:",0x202020,2);
-        const char* wn = (wallpaper_mode==0)?"Photo (default)":(wallpaper_mode==1)?"Blue":"Green";
-        if(wallpaper_mode==3) wn="Dark";
-        draw_text(360,170,wn,0x1f5f3a,2);
-        draw_text(210,210,"Press P or click Next to change",0x555555,2);
-        fillrect(210,250,120,34,0x6750A4); draw_text(235,258,"Next",0xFFFFFF,2);
-        draw_text(210,300,"Current default: Photo",0x555555,1);
+        int wx=120, wy=90, ww=560, wh=300;
+        draw_window(wx,wy,ww,wh,"Settings");
+        /* menu */
+        const char* menu[3]={"Profile","Wallpaper","Style"};
+        for(int i=0;i<3;i++){
+            uint32_t bg = (settings_page==i)?0xD0BCFF:0xECE6F0;
+            fillrect(wx+16,wy+60+i*40,130,30,bg);
+            rect(wx+16,wy+60+i*40,130,30,0x999999);
+            draw_text(wx+28,wy+67+i*40,menu[i],0x1D1B20,2);
+        }
+        int cx=wx+170, cy=wy+70;
+        if(settings_page==0){
+            draw_text(cx,cy,"Profile",0x1D1B20,2);
+            draw_text(cx,cy+35,"User:",0x49454F,2); draw_text(cx+70,cy+35,setup_user,0x1F5F3A,2);
+            draw_text(cx,cy+65,"Language:",0x49454F,2); draw_text(cx+110,cy+65,lang_name(),0x1F5F3A,2);
+            draw_text(cx,cy+100,"Device: Raspberry Pi (from scratch)",0x49454F,1);
+        } else if(settings_page==1){
+            draw_text(cx,cy,"Wallpaper",0x1D1B20,2);
+            const char* wn = (wallpaper_mode==0)?"Photo (default)":(wallpaper_mode==1)?"Blue":"Green";
+            if(wallpaper_mode==3) wn="Dark";
+            draw_text(cx,cy+35,"Current:",0x49454F,2); draw_text(cx+100,cy+35,wn,0x1F5F3A,2);
+            fillrect(cx,cy+75,120,34,0x6750A4); rect(cx,cy+75,120,34,0x333333); draw_text(cx+28,cy+83,"Next",0xFFFFFF,2);
+            draw_text(cx,cy+125,"Default wallpaper is Photo.",0x555555,1);
+        } else {
+            draw_text(cx,cy,"Style",0x1D1B20,2);
+            const char* sn = (ui_style==0)?"Default":(ui_style==1)?"Material You":"Ubuntu";
+            draw_text(cx,cy+35,"Current:",0x49454F,2); draw_text(cx+100,cy+35,sn,0x1F5F3A,2);
+            fillrect(cx,cy+75,120,34,0x6750A4); rect(cx,cy+75,120,34,0x333333); draw_text(cx+28,cy+83,"Next",0xFFFFFF,2);
+            draw_text(cx,cy+125,"Styles: Default / Material You / Ubuntu",0x555555,1);
+        }
     }
 
     /* taskbar */
-    fillrect(0,fb_h-48,fb_w,48,0x1f1f1f);
-    fillrect(8,fb_h-40,90,32,0x3a8a5a);
+    fillrect(0,fb_h-48,fb_w,48,style_taskbar());
+    fillrect(8,fb_h-40,90,32,style_accent());
     rect(8,fb_h-40,90,32,0x000000);
     draw_text(20,fb_h-32,"RanD",0xffffff,2);
-    draw_text(120,fb_h-30,"[1]About [2]Apps [3]Notes [4]Sys [5]Clock [6]Set  P wall  Q close",0xe0e0e0,1);
+    draw_text(120,fb_h-30,"Desktop  |  Enter: open  Q: close  T: terminal",0xe0e0e0,1);
 
     /* cursor */
     for(int i=0;i<14;i++){ px(cursor_x+i,cursor_y+i,0xffffff); px(cursor_x+1+i,cursor_y+i,0x000000); }
@@ -323,8 +352,21 @@ static void do_click(void){
     if(cur_app==3 && in_close(x,y,140,110,520,260)){ cur_app=0; return; }
     if(cur_app==4 && in_close(x,y,160,120,480,240)){ cur_app=0; return; }
     if(cur_app==5 && in_close(x,y,220,140,360,200)){ cur_app=0; return; }
-    if(cur_app==6 && in_close(x,y,180,110,440,250)){ cur_app=0; return; }
-    if(cur_app==6 && x>=210 && x<=330 && y>=250 && y<=284){ wallpaper_mode=(wallpaper_mode+1)%4; return; }
+    if(cur_app==6 && in_close(x,y,120,90,560,300)){ cur_app=0; return; }
+    if(cur_app==6){
+        /* menu */
+        if(x>=136 && x<=266){
+            if(y>=150 && y<180){ settings_page=0; return; }
+            if(y>=190 && y<220){ settings_page=1; return; }
+            if(y>=230 && y<260){ settings_page=2; return; }
+        }
+        /* Next button */
+        if(x>=290 && x<=410 && y>=165 && y<=199){
+            if(settings_page==1) wallpaper_mode=(wallpaper_mode+1)%4;
+            if(settings_page==2) ui_style=(ui_style+1)%3;
+            return;
+        }
+    }
     /* icons */
     if(y>=90 && y<=140){
         if(x>=40 && x<104) { open_app(1); return; }
@@ -411,15 +453,8 @@ void kernel_main(void){
             else if(c=='d' || c=='D' || c=='l' || c=='L') { cursor_x += 12; if((uint32_t)cursor_x>=fb_w) cursor_x=fb_w-1; }
             else if(c=='\n' || c=='\r' || c==' ') { do_click(); }
             else if(c=='q' || c=='Q' || c==27) { cur_app=0; }
-            else if(c=='1') cur_app=1;
-            else if(c=='2') cur_app=2;
-            else if(c=='3') cur_app=3;
-            else if(c=='4') cur_app=4;
-            else if(c=='5') cur_app=5;
-            else if(c=='6') cur_app=6;
-            else if(c=='p' || c=='P') { wallpaper_mode=(wallpaper_mode+1)%4; }
             else if(c=='t' || c=='T') { shell_mode(); }
-            else if(c=='h' || c=='H') { uart_puts("WASD/move Enter/click Q close 1-5 apps T shell\n"); }
+            else if(c=='h' || c=='H') { uart_puts("WASD/Arrows: move, Enter/Space: click, Q/Esc: close, T: terminal\n"); }
             if(fb_ready) draw_ui();
         }
         /* small delay to avoid burning CPU */
