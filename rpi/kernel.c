@@ -260,6 +260,7 @@ static void draw_ui(void){
     draw_icon(520,90,0xd06060,"Clock");
     draw_icon(640,90,0x607d8b,"Set");
     draw_icon(40,190,0x222222,"BadAp");
+    draw_icon(160,190,0xE66000,"Firefox");
 
     /* windows */
     if(cur_app==1){
@@ -414,6 +415,7 @@ static void do_click(void){
         if(x>=520 && x<584){ open_app(5); return; }
         if(x>=640 && x<704){ open_app(6); return; }
         if(y>=190 && y<=240 && x>=40 && x<104){ open_app(7); return; }
+        if(y>=190 && y<=240 && x>=160 && x<224){ open_app(2); return; }
     }
 }
 
