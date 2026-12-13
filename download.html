@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Скачать Leaf Linux</title>
+  <style>
+    :root{
+      --bg:#f6fbf4;
+      --card:#ffffff;
+      --primary:#4c8c64;
+      --primary-container:#dcefe0;
+      --text:#1f2a22;
+      --muted:#5f6f65;
+      --border:#dbe7dc;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 15% 20%, #e6f3e5 0 18%, transparent 19%),
+        radial-gradient(circle at 85% 15%, #f2ead8 0 14%, transparent 15%),
+        radial-gradient(circle at 80% 80%, #e7efe8 0 18%, transparent 19%),
+        var(--bg);
+      color:var(--text);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+    .card{
+      width:min(760px,100%);
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:32px;
+      padding:32px;
+      box-shadow:0 8px 30px rgba(40,60,45,.06);
+    }
+    .badge{
+      display:inline-block;
+      background:var(--primary-container);
+      color:#2f5f42;
+      padding:8px 14px;
+      border-radius:999px;
+      font-size:14px;
+      font-weight:600;
+      margin-bottom:18px;
+    }
+    h1{
+      margin:0 0 10px;
+      font-size:clamp(36px,7vw,64px);
+      line-height:1.05;
+      color:#2f6a45;
+    }
+    p{margin:0 0 14px; color:var(--muted); font-size:18px; line-height:1.5}
+    .meta{
+      display:flex; flex-wrap:wrap; gap:10px; margin:22px 0 28px;
+    }
+    .meta span{
+      background:#f3f7f2;
+      border:1px solid var(--border);
+      color:#4f6256;
+      padding:10px 14px;
+      border-radius:999px;
+      font-size:14px;
+    }
+    .btn{
+      display:inline-block;
+      background:var(--primary);
+      color:#fff;
+      text-decoration:none;
+      padding:16px 28px;
+      border-radius:18px;
+      font-size:18px;
+      font-weight:700;
+      box-shadow:0 6px 18px rgba(76,140,100,.25);
+    }
+    .btn:hover{filter:brightness(.96)}
+    .small{
+      margin-top:18px;
+      font-size:14px;
+      color:#6a7a70;
+      word-break:break-word;
+    }
+    .small a{color:#3f7d59}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="badge">Leaf Linux • x86_64</div>
+    <h1>Leaf Linux 1.0</h1>
+    <p>Лёгкая ОС на базе SliTaz для слабых ПК. Быстрая, простая, маленького размера.</p>
+
+    <div class="meta">
+      <span>Основа: SliTaz</span>
+      <span>BIOS + UEFI</span>
+      <span>~83 MB</span>
+      <span>Для слабых ПК</span>
+    </div>
+
+    <a class="btn" href="https://github.com/solarsolaroff-creator/RanD-OS/releases/download/v1.0/Leaf-Linux-x86_64.iso" download>
+      Скачать ISO
+    </a>
+
+    <p class="small">
+      Прямая ссылка:<br>
+      <a href="https://github.com/solarsolaroff-creator/RanD-OS/releases/download/v1.0/Leaf-Linux-x86_64.iso">
+        https://github.com/solarsolaroff-creator/RanD-OS/releases/download/v1.0/Leaf-Linux-x86_64.iso
+      </a>
+    </p>
+  </main>
+</body>
+</html>
